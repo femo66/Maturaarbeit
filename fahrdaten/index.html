@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Fahrdaten</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fahrdaten">
+<meta name="theme-color" content="#fff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#101214" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101214);--feld:light-dark(#f1f2f3,#1b1e21);--ink:light-dark(#14171a,#f2f4f5);--leise:light-dark(#5b6268,#a3abb2);--linie:light-dark(#d9dcdf,#343a3f);--gas:light-dark(#2a78d6,#3987e5);--brems:light-dark(#e34948,#e66767);--mitte:light-dark(#aeb4b9,#5d656c)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:680px;margin:auto;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 32px)}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}h2{font-size:20px;margin:32px 0 8px}p{margin:0 0 12px}
+.leise{color:var(--leise)}small,.klein{font-size:14px}
+button{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--feld);color:var(--ink);touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gas);outline-offset:2px}
+.start{width:100%;min-height:92px;font-size:24px;background:light-dark(#1f62b4,#2a6fc4);color:#fff;border-radius:18px;margin:16px 0 12px}
+.stopp{width:100%;min-height:92px;font-size:24px;background:#c73332;color:#fff;border-radius:18px}
+.text{background:none;padding:0;color:light-dark(#1f62b4,#6fabf2)}
+.reihe{display:flex;gap:8px;flex-wrap:wrap}.reihe>button{flex:1 1 auto}
+.hinweis{background:var(--feld);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+.fahrt{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:none;border-radius:0;border-top:1px solid var(--linie);padding:12px 0;font-weight:400}
+.fahrt b{display:block}.fahrt span:last-child{text-align:right;flex:none}
+#auf main,#auf{min-height:100dvh}#auf main{display:flex;flex-direction:column;gap:12px}
+.tempo{font-size:clamp(120px,42vw,220px);font-weight:700;line-height:.9;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.05em;margin-top:auto}
+.balken{position:relative;height:40px;background:var(--feld);border-radius:8px;overflow:hidden}
+.balken i{position:absolute;top:0;bottom:0;left:50%;width:0}.balken::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+.zahlen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;margin:16px 0}
+.zahlen b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}.zahlen b small{font-weight:500}.zahlen span{font-size:14px;color:var(--leise)}
+#auf .zahlen{margin:12px 0 auto}
+canvas{display:block;width:100%;touch-action:pan-y}
+#spur{height:280px}#vc{height:150px}#lc,#qc{height:130px}#gg{height:300px}
+.titel{display:flex;justify-content:space-between;gap:8px;margin:14px 0 4px;font-size:14px}.titel b{font-variant-numeric:tabular-nums}
+.legende{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;color:var(--leise);margin:6px 0}.legende i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th{font-size:14px;font-weight:500;color:var(--leise)}th,td{text-align:right;padding:10px 0 10px 8px;border-bottom:1px solid var(--linie)}th:first-child,td:first-child{text-align:left;padding-left:0}
+.zone{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;margin:8px 0;font-size:15px}.zone i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--gas);min-width:1px}.zone span:last-child{text-align:right}
+.ev{display:grid;grid-template-columns:52px 1fr auto;gap:10px;width:100%;text-align:left;border-radius:0;background:none;border-top:1px solid var(--linie);padding:10px 0;font-weight:400;align-items:center}
+.ev b{display:block}.ev .klein{color:var(--leise)}.stufe{font-weight:600;font-size:14px}.s2{color:light-dark(#b92625,#f08a8a)}
+.wahl button{min-height:44px;font-size:15px;padding:0 12px}.wahl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style></head><body>
+
+<section id="heim"><main>
+  <h1>Fahrdaten</h1>
+  <p class="leise">Nimmt Tempo, Beschleunigung, Bremsen und Kurven auf.</p>
+  <button class="start" id="start">Aufnahme starten</button>
+  <p class="klein leise">Handy vor der Fahrt fest in die Halterung, Lage egal. Danach nicht mehr bewegen. Das Display muss an bleiben und die App offen: iOS stoppt die Aufnahme sonst.</p>
+  <p class="hinweis" id="fehler" role="alert" hidden></p>
+  <p class="hinweis" id="install" hidden><b>Zuerst installieren:</b> In Safari auf Teilen tippen, dann «Zum Home-Bildschirm». So bleiben die Fahrten sicher gespeichert, und die App läuft auch ohne Empfang.</p>
+  <h2>Fahrten</h2><div id="liste"></div>
+  <p style="margin-top:12px"><button class="text" id="demo">Beispielfahrt ansehen</button></p>
+  <p class="klein leise">Alles bleibt auf diesem Gerät. Es wird nichts hochgeladen.</p>
+</main></section>
+
+<section id="auf" hidden><main>
+  <div class="titel"><span id="status" role="status">GPS wird gesucht …</span><b id="uhr">0:00</b></div>
+  <div><div class="tempo" id="tempo">–</div><div class="leise" style="text-align:center">km/h</div></div>
+  <div><div class="titel"><span>Bremsen</span><b id="kraft"></b><span>Gas</span></div><div class="balken"><i id="bi"></i></div></div>
+  <div class="zahlen"><div><b id="aweg">0.0</b><span>km</span></div><div><b id="avmax">0</b><span>max. km/h</span></div><div><b id="ag">–</b><span>Kraft in g</span></div></div>
+  <p class="hinweis" id="warn" role="alert" hidden></p>
+  <button class="stopp" id="stopp">Stopp</button>
+</main></section>
+
+<section id="det" hidden><main>
+  <p><button class="text" id="zurueck">‹ Alle Fahrten</button></p>
+  <h1 id="dname"></h1><p class="leise" id="ddatum"></p>
+  <div id="dhinweis"></div><div class="zahlen" id="dzahlen"></div>
+  <table id="dtab"></table>
+  <h2>Strecke</h2><canvas id="spur" role="img" aria-label="Gefahrene Strecke, nach Bremsen und Gas eingefärbt"></canvas>
+  <div class="legende"><span><i style="background:var(--brems)"></i>Bremsen</span><span><i style="background:var(--mitte)"></i>Gleichmässig</span><span><i style="background:var(--gas)"></i>Beschleunigen</span></div>
+  <h2>Verlauf</h2>
+  <div class="titel"><span class="leise" id="cinfo">Mit dem Finger über die Kurve fahren</span><button class="text" id="ganz" style="min-height:32px" hidden>Ganze Fahrt</button></div>
+  <div class="titel"><span>Tempo (km/h)</span><b id="cv"></b></div><canvas id="vc" role="img" aria-label="Tempoverlauf"></canvas>
+  <div class="titel"><span>Gas + / Bremse − (m/s²)</span><b id="cl"></b></div><canvas id="lc" role="img" aria-label="Verlauf von Beschleunigen und Bremsen"></canvas>
+  <div class="titel"><span>Kurve rechts + / links − (m/s²)</span><b id="cq"></b></div><canvas id="qc" role="img" aria-label="Verlauf der Kurvenkräfte"></canvas>
+  <h2>Manöver</h2><div class="reihe wahl" id="wahl"></div><div id="evs" style="margin-top:10px"></div>
+  <h2>Kräfte beim Fahren</h2><p class="klein leise">Jeder Punkt ist ein Moment der Fahrt. Je weiter aussen, desto stärker die Kraft. Ringe: 2, 4 und 6 m/s².</p>
+  <canvas id="gg" role="img" aria-label="Kräftediagramm: Gas oben, Bremsen unten, Kurven seitlich"></canvas>
+  <h2>Zeit je Tempo</h2><div id="zonen"></div>
+  <h2>Daten</h2>
+  <div class="reihe"><button id="csv">CSV teilen</button><button id="raw">Rohdaten teilen</button></div>
+  <div class="reihe" style="margin-top:8px"><button id="umb">Umbenennen</button><button id="weg" class="s2">Löschen</button></div>
+  <p class="klein leise" style="margin-top:16px">Mittel und stark sind Orientierungswerte: Bremsen und Kurven ab 2.5 und 4 m/s², Gas ab 2 und 3 m/s². 9.81 m/s² sind 1 g. <span id="dquelle"></span></p>
+</main></section>
+
+<script src="analyse.js"></script><script src="app.js"></script></body></html>
